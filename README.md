@@ -1,0 +1,39 @@
+# 🌾 Farmer Data Translation Service
+
+A backend system to upload farmer data via CSV, translate it into multiple Indian languages, and serve localized data through APIs.
+
+---
+
+## 📌 Problem Statement
+
+Farmers across India use applications in different regional languages. To personalize their experience, farmer details (name, metadata, etc.) need to be translated and displayed in multiple languages.
+
+This project provides a system to:
+
+- Upload farmer data via CSV
+- Translate data using Google Translate API
+- Store multilingual data
+- Retrieve farmer data in a selected language
+
+---
+
+## 🌍 Supported Languages
+
+- English (`en`)
+- Hindi (`hi`)
+- Marathi (`mr`)
+- Telugu (`te`)
+- Punjabi (`pa`)
+
+---
+
+## 🚀 Features
+
+- 📂 Upload CSV file containing farmer data
+- 🌐 Translate farmer details into multiple languages
+- 🗄️ Store translated data in database
+- 🔍 Fetch farmer data in desired language
+- ⚡ Scalable backend design
+
+---
+
