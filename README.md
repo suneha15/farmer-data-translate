@@ -1,75 +1,41 @@
-# 🌾 Farmer Data Translation Service
+# Farmer Data Translation Service
 
-A backend system to upload farmer data via CSV, translate it into multiple Indian languages, and serve localized data through APIs.
+CSV upload, Google Cloud Translation, MongoDB storage, and REST APIs to read farmer rows (full i18n maps or a single locale via `?lang=`).
 
----
-
-## 📌 Problem Statement
-
-Farmers across India use applications in different regional languages. To personalize their experience, farmer details (name, metadata, etc.) need to be translated and displayed in multiple languages.
-
-This project provides a system to:
-
-- Upload farmer data via CSV
-- Translate data using Google Translate API
-- Store multilingual data
-- Retrieve farmer data in a selected language
+**Languages:** English (`en`), Hindi (`hi`), Marathi (`mr`), Telugu (`te`), Punjabi (`pa`).
 
 ---
 
-## 🌍 Supported Languages
+## Run locally
 
-- English (`en`)
-- Hindi (`hi`)
-- Marathi (`mr`)
-- Telugu (`te`)
-- Punjabi (`pa`)
+1. Copy `.env.example` to `.env` and set `MONGODB_URI`, `GOOGLE_TRANSLATE_API_KEY`, and optionally `API_KEY`.
+2. API: `npm run dev` (default port **3000**).
+3. Web UI: `npm run dev:ui` (Vite **5173**, proxies `/api` and `/health` to the API).
 
----
+Or: `npm run dev:all` — then open `http://localhost:5173`.
 
-## 🚀 Features
-
-- 📂 Upload CSV file containing farmer data
-- 🌐 Translate farmer details into multiple languages
-- 🗄️ Store translated data in database
-- 🔍 Fetch farmer data in desired language
-- ⚡ Scalable backend design
+If the API enforces `API_KEY`, add `client/.env` from `client/.env.example` and set `VITE_API_KEY` to the same value for the dev UI.
 
 ---
 
-## Dev UI (React)
+## Tests
 
-Bare-bones dashboard: backend **health**, **GET /api/farmers** (empty until CSV upload exists), language selector for table columns.
+```bash
+npm test
+npm run test:watch
+npm run test:coverage
+```
 
-1. Configure `.env` (`MONGODB_URI`, etc.).
-2. **Terminal A — API:** `npm run dev` (port **3000**).
-3. **Terminal B — UI:** `npm run dev:ui` (Vite port **5173**, proxies `/api` and `/health` to 3000).
-
-Or one command: `npm run dev:all`
-
-Open **http://localhost:5173**
+Jest, ts-jest (ESM), and supertest against `createApp` with mocks (no live MongoDB or Google in the default suite).
 
 ---
 
-## API authentication (optional)
+## API authentication
 
-When **`API_KEY`** is set in the root **`.env`**, all routes under **`/api`** require a matching header:
-
-| Header       | Value        |
-| ------------ | ------------ |
-| `x-api-key`  | Same as `API_KEY` |
-
-**`GET /`** and **`GET /health`** stay open (no key). Wrong or missing key → **401** with JSON `{ "error": "...", "code": "API_KEY_REQUIRED" }`.
-
-If **`API_KEY`** is empty or unset, **`/api`** works without a key (easier local setup).
-
-**Dev UI:** copy **`client/.env.example`** to **`client/.env`** and set **`VITE_API_KEY`** to the same value as **`API_KEY`** so the browser can call the API through the Vite proxy. This is only for development; a real public website would not embed a secret in the client.
-
-**Example (curl):**
+When `API_KEY` is set in `.env`, send header `x-api-key` with that value on all `/api/*` requests. `/` and `/health` stay unauthenticated.
 
 ```bash
 curl -H "x-api-key: YOUR_KEY" "http://localhost:3000/api/farmers?lang=en"
 ```
 
----
-
+If `API_KEY` is empty, `/api` does not require a key.
