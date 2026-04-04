@@ -1,0 +1,335 @@
+openapi: 3.0.3
+info:
+  title: Farmer Data Translation API
+  description: |
+    Upload farmer CSV rows, translate text fields via Google Cloud Translation, persist in MongoDB,
+    and list farmers with full i18n maps or a single locale via `lang`.
+
+    **Auth:** If `API_KEY` is set in the server environment, every path under `/api` requires header `x-api-key`
+    matching that value. `/` and `/health` are never authenticated.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+    description: Local API (default `PORT`)
+
+tags:
+  - name: Meta
+    description: Service info and health
+  - name: Farmers
+    description: Read farmers and CSV upload
+
+paths:
+  /:
+    get:
+      tags: [Meta]
+      summary: Service metadata
+      description: Short JSON describing the service and main API entry points.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service:
+                    type: string
+                    example: farmer-data-translate
+                  health:
+                    type: string
+                    example: /health
+                  api:
+                    type: object
+                    additionalProperties: true
+
+  /health:
+    get:
+      tags: [Meta]
+      summary: Health check
+      description: Reports MongoDB connectivity. Returns 503 when MongoDB is not connected.
+      responses:
+        "200":
+          description: MongoDB connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthOk"
+        "503":
+          description: MongoDB disconnected (degraded)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthDegraded"
+
+  /api/farmers:
+    get:
+      tags: [Farmers]
+      summary: List farmers
+      description: |
+        Returns all farmer records. Without `lang`, each string field is an object keyed by language code
+        (`en`, `hi`, `mr`, `te`, `pa`). With `lang`, each of those fields is a single string for that locale,
+        and the response includes top-level `lang`.
+      security:
+        - ApiKeyHeader: []
+      parameters:
+        - name: lang
+          in: query
+          required: false
+          description: |
+            BCP-47-style language code. Allowed values: `en`, `hi`, `mr`, `te`, `pa`.
+            Omit for full i18n maps per field.
+          schema:
+            type: string
+            enum: [en, hi, mr, te, pa]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/FarmersListFullResponse"
+                  - $ref: "#/components/schemas/FarmersListLocalizedResponse"
+        "400":
+          description: Invalid `lang` query value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /api/farmers/upload:
+    post:
+      tags: [Farmers]
+      summary: Upload farmers CSV
+      description: |
+        Multipart upload. Field name must be `file`. Only `.csv` files; max size **5 MB**.
+
+        CSV headers (case-insensitive, spaces normalized to `_`) must include:
+        `phone_number`, `farmer_name`, `state_name`, `district_name`, `village_name`.
+
+        English source cells are translated to all other supported languages; rows are upserted by `phone_number`.
+      security:
+        - ApiKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: CSV file (.csv)
+      responses:
+        "200":
+          description: Upload finished (check `summary.failed` and `errors` for per-row issues)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadFarmersCsvResult"
+        "400":
+          description: Missing file, invalid CSV, missing columns, file too large, or non-CSV
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  securitySchemes:
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Required on all `/api/*` routes when server `API_KEY` is set. Omit header when `API_KEY` is empty.
+
+  responses:
+    Unauthorized:
+      description: Invalid or missing API key (only when `API_KEY` is configured)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, code]
+            properties:
+              error:
+                type: string
+                example: Invalid or missing API key
+              code:
+                type: string
+                example: API_KEY_REQUIRED
+    InternalError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorMessage"
+
+  schemas:
+    ErrorMessage:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    HealthOk:
+      type: object
+      required: [status, mongodb]
+      properties:
+        status:
+          type: string
+          example: ok
+        mongodb:
+          type: string
+          example: connected
+
+    HealthDegraded:
+      type: object
+      required: [status, mongodb]
+      properties:
+        status:
+          type: string
+          example: degraded
+        mongodb:
+          type: string
+          example: disconnected
+
+    I18nStrings:
+      type: object
+      description: Map of language code to translated string (subset of keys allowed).
+      additionalProperties:
+        type: string
+      example:
+        en: Ramesh Kumar
+        hi: रमेश कुमार
+
+    FarmerRecordFull:
+      type: object
+      required:
+        - id
+        - phoneNumber
+        - farmerName
+        - stateName
+        - districtName
+        - villageName
+        - schemaVersion
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        phoneNumber:
+          type: string
+        farmerName:
+          $ref: "#/components/schemas/I18nStrings"
+        stateName:
+          $ref: "#/components/schemas/I18nStrings"
+        districtName:
+          $ref: "#/components/schemas/I18nStrings"
+        villageName:
+          $ref: "#/components/schemas/I18nStrings"
+        schemaVersion:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    FarmerRecordLocalized:
+      type: object
+      required:
+        - id
+        - phoneNumber
+        - farmerName
+        - stateName
+        - districtName
+        - villageName
+        - schemaVersion
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        phoneNumber:
+          type: string
+        farmerName:
+          type: string
+        stateName:
+          type: string
+        districtName:
+          type: string
+        villageName:
+          type: string
+        schemaVersion:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    FarmersListFullResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FarmerRecordFull"
+
+    FarmersListLocalizedResponse:
+      type: object
+      required: [data, lang]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FarmerRecordLocalized"
+        lang:
+          type: string
+          enum: [en, hi, mr, te, pa]
+
+    UploadRowError:
+      type: object
+      required: [row, message]
+      properties:
+        row:
+          type: integer
+          description: 1-based data row number in the CSV (header is row 1; first data row is 2).
+        phoneNumber:
+          type: string
+        message:
+          type: string
+
+    UploadFarmersCsvResult:
+      type: object
+      required: [summary, errors]
+      properties:
+        summary:
+          type: object
+          required: [totalRows, processed, failed]
+          properties:
+            totalRows:
+              type: integer
+            processed:
+              type: integer
+            failed:
+              type: integer
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadRowError"
