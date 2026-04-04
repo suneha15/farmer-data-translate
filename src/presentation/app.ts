@@ -1,10 +1,10 @@
 import cors from "cors";
 import express, { type Express } from "express";
+import multer from "multer";
 import type { AppServices } from "../composition/create-services.js";
 import { isMongoConnected } from "../infrastructure/database/connection.js";
 import { createApiRouter } from "./routes/api.routes.js";
 
-/** Express application factory (routes and middleware). */
 export function createApp(services: AppServices): Express {
   const app = express();
   app.locals.services = services;
@@ -23,7 +23,10 @@ export function createApp(services: AppServices): Express {
     res.status(200).json({
       service: "farmer-data-translate",
       health: "/health",
-      api: "/api/farmers",
+      api: {
+        farmers: "GET /api/farmers",
+        uploadCsv: "POST /api/farmers/upload (multipart field: file)",
+      },
     });
   });
 
@@ -45,6 +48,14 @@ export function createApp(services: AppServices): Express {
       res: express.Response,
       _next: express.NextFunction,
     ) => {
+      if (err instanceof multer.MulterError) {
+        const message =
+          err.code === "LIMIT_FILE_SIZE"
+            ? "File too large (max 5 MB)"
+            : err.message;
+        res.status(400).json({ error: message });
+        return;
+      }
       console.error(err);
       res.status(500).json({ error: "Internal server error" });
     },

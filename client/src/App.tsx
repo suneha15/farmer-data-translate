@@ -20,6 +20,19 @@ type FarmerRow = {
   updatedAt: string;
 };
 
+type UploadCsvResponse = {
+  summary: {
+    totalRows: number;
+    processed: number;
+    failed: number;
+  };
+  errors: Array<{
+    row: number;
+    phoneNumber?: string;
+    message: string;
+  }>;
+};
+
 function pick(m: Record<string, string> | undefined, lang: Lang): string {
   if (!m) return "—";
   return m[lang] ?? m.en ?? "—";
@@ -31,7 +44,14 @@ export default function App() {
   const [farmers, setFarmers] = useState<FarmerRow[]>([]);
   const [farmersErr, setFarmersErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadErr, setUploadErr] = useState<string | null>(null);
+  const [uploadResult, setUploadResult] = useState<UploadCsvResponse | null>(
+    null,
+  );
   const [lang, setLang] = useState<Lang>("en");
+  const [fileInputKey, setFileInputKey] = useState(0);
+  const [activeFileName, setActiveFileName] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -43,7 +63,7 @@ export default function App() {
       setHealth(hJson);
     } catch {
       setHealth(null);
-      setHealthErr("Cannot reach API. Is the backend running on port 3000?");
+      setHealthErr("Cannot reach API.");
     }
     try {
       const fRes = await fetch("/api/farmers");
@@ -62,37 +82,115 @@ export default function App() {
     void refresh();
   }, [refresh]);
 
+  async function onUploadFile(file: File) {
+    setUploading(true);
+    setUploadErr(null);
+    setUploadResult(null);
+    setActiveFileName(file.name);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/farmers/upload", {
+        method: "POST",
+        body,
+      });
+      const json = (await res.json()) as
+        | UploadCsvResponse
+        | { error?: string };
+      if (!res.ok) {
+        const msg =
+          typeof json === "object" && json && "error" in json && json.error
+            ? String(json.error)
+            : `${res.status} ${res.statusText}`;
+        throw new Error(msg);
+      }
+      setUploadResult(json as UploadCsvResponse);
+      setFileInputKey((k) => k + 1);
+      await refresh();
+    } catch (e) {
+      setUploadErr(e instanceof Error ? e.message : "Upload failed");
+      setFileInputKey((k) => k + 1);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  const fileLine =
+    activeFileName == null
+      ? { text: "No file chosen yet.", muted: true }
+      : uploading
+        ? { text: `Uploading "${activeFileName}"…`, muted: false }
+        : uploadErr
+          ? { text: `"${activeFileName}" — upload failed`, muted: false }
+          : {
+              text: `Last file: "${activeFileName}"`,
+              muted: false,
+            };
+
   return (
     <>
-      <h1>Farmer data (dev UI)</h1>
-      <p className="mono" style={{ marginTop: 0 }}>
-        Proxy: Vite → API :3000 · CSV upload comes in a later step
-      </p>
+      <h1>Farmer data</h1>
 
       <div className="panel">
-        <h2 style={{ fontSize: "1rem", marginTop: 0 }}>Backend health</h2>
-        {healthErr && <p className="err">{healthErr}</p>}
-        {health && (
-          <p>
-            <span className={health.status === "ok" ? "status-ok" : "status-bad"}>
-              {health.status}
-            </span>
-            {" · "}
-            MongoDB:{" "}
-            <span
-              className={
-                health.mongodb === "connected" ? "status-ok" : "status-bad"
-              }
-            >
-              {health.mongodb}
-            </span>
+        <h2 className="panel-title">Upload CSV</h2>
+        <p style={{ marginTop: 0, fontSize: "0.875rem", color: "#444" }}>
+          Required columns:{" "}
+          <span className="mono">
+            phone_number, farmer_name, state_name, district_name, village_name
+          </span>
+        </p>
+        <div className="file-row">
+          <input
+            key={fileInputKey}
+            type="file"
+            accept=".csv,text/csv"
+            disabled={uploading}
+            aria-label="Choose CSV file"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void onUploadFile(f);
+            }}
+          />
+        </div>
+        <p
+          className={`file-name ${fileLine.muted ? "muted" : ""}`}
+          aria-live="polite"
+        >
+          {fileLine.text}
+        </p>
+        {uploadErr && <p className="err">{uploadErr}</p>}
+        {uploadResult && (
+          <p style={{ fontSize: "0.875rem", marginBottom: 0 }}>
+            Rows: {uploadResult.summary.totalRows} · processed:{" "}
+            {uploadResult.summary.processed} · failed:{" "}
+            {uploadResult.summary.failed}
           </p>
+        )}
+        {uploadResult && uploadResult.errors.length > 0 && (
+          <ul
+            style={{
+              margin: "0.75rem 0 0",
+              paddingLeft: "1.25rem",
+              fontSize: "0.8rem",
+              maxHeight: "10rem",
+              overflow: "auto",
+            }}
+          >
+            {uploadResult.errors.map((err, i) => (
+              <li key={`${err.row}-${i}`} className="mono">
+                row {err.row}
+                {err.phoneNumber != null ? ` (${err.phoneNumber})` : ""}:{" "}
+                {err.message}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
       <div className="panel">
+        <h2 className="panel-title">Farmers</h2>
         <div className="toolbar">
-          <label htmlFor="lang">Display language</label>
+          <label htmlFor="lang">Language</label>
           <select
             id="lang"
             value={lang}
@@ -112,9 +210,7 @@ export default function App() {
         {farmersErr && <p className="err">{farmersErr}</p>}
 
         {farmers.length === 0 && !farmersErr && !loading && (
-          <p className="empty">
-            No farmers yet. After CSV upload is implemented, rows will appear here.
-          </p>
+          <p className="empty">No farmers yet. Upload a CSV above.</p>
         )}
 
         {farmers.length > 0 && (
@@ -146,6 +242,47 @@ export default function App() {
           </table>
         )}
       </div>
+
+      <details className="dev-meta">
+        <summary>Connection and backend</summary>
+        <ul>
+          <li>
+            <span className="mono">Vite</span> proxies{" "}
+            <span className="mono">/api</span> and <span className="mono">/health</span>{" "}
+            to the API on <span className="mono">localhost:3000</span>.
+          </li>
+          <li>
+            Upload endpoint:{" "}
+            <span className="mono">POST /api/farmers/upload</span> (form field{" "}
+            <span className="mono">file</span>).
+          </li>
+          <li>
+            {healthErr && <span className="status-bad">{healthErr}</span>}
+            {health && !healthErr && (
+              <>
+                API status:{" "}
+                <span
+                  className={health.status === "ok" ? "status-ok" : "status-bad"}
+                >
+                  {health.status}
+                </span>
+                {" · "}
+                MongoDB:{" "}
+                <span
+                  className={
+                    health.mongodb === "connected" ? "status-ok" : "status-bad"
+                  }
+                >
+                  {health.mongodb}
+                </span>
+              </>
+            )}
+            {!health && !healthErr && (
+              <span style={{ color: "#888" }}>Health not loaded yet.</span>
+            )}
+          </li>
+        </ul>
+      </details>
     </>
   );
 }

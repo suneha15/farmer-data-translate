@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import { SUPPORTED_LANGUAGE_SET } from "../../domain/languages.js";
 
-/** Reject locale keys not in SUPPORTED_LANGUAGES; partial maps are allowed. */
 function validateI18nMap(value: unknown): boolean {
   if (value == null || typeof value !== "object") return false;
   const keys =
@@ -43,6 +42,5 @@ export type FarmerDocument = mongoose.InferSchemaType<typeof farmerSchema> & {
   _id: mongoose.Types.ObjectId;
 };
 
-/** Reuse compiled model under hot reload to avoid OverwriteModelError. */
 export const FarmerModel =
   mongoose.models.Farmer ?? mongoose.model("Farmer", farmerSchema);

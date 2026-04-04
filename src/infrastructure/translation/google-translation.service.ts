@@ -6,7 +6,6 @@ type GoogleTranslateV2Response = {
   error?: { message?: string };
 };
 
-/** Google Cloud Translation API v2 (REST) using an API key. */
 export class GoogleTranslationService implements TranslationPort {
   constructor(private readonly apiKey: string) {}
 

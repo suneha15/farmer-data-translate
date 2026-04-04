@@ -1,4 +1,3 @@
-/** Verifies database connectivity using MONGODB_URI from .env. Run: npm run check:db */
 import "dotenv/config";
 import {
   connectMongo,
@@ -21,7 +20,7 @@ try {
   console.log("MongoDB: connected successfully");
   console.log("Database name:", uri.split("/").pop()?.split("?")[0] ?? "(see URI)");
   await disconnectMongo();
-  console.log("Disconnected (check complete).");
+  console.log("Disconnected.");
 } catch (err) {
   console.error("MongoDB connection failed:");
   console.error(err instanceof Error ? err.message : err);

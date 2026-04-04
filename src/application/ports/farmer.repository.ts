@@ -1,6 +1,5 @@
 import type { FarmerRecord, I18nStrings } from "../../domain/farmer.types.js";
 
-/** Data required to create or replace a farmer row (maps may be partial). */
 export interface FarmerUpsertInput {
   phoneNumber: string;
   farmerName: I18nStrings;
@@ -10,7 +9,6 @@ export interface FarmerUpsertInput {
   schemaVersion?: number;
 }
 
-/** Outbound port: persistence for farmer documents. */
 export interface FarmerRepository {
   upsertByPhoneNumber(input: FarmerUpsertInput): Promise<void>;
   findAll(): Promise<FarmerRecord[]>;

@@ -106,3 +106,65 @@ th {
   font-family: ui-monospace, monospace;
   font-size: 0.8rem;
 }
+
+.panel-title {
+  font-size: 1.05rem;
+  margin: 0 0 0.75rem;
+  font-weight: 650;
+}
+
+.file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.file-name {
+  font-size: 0.875rem;
+  color: #333;
+  min-height: 1.25em;
+}
+
+.file-name.muted {
+  color: #888;
+}
+
+.dev-meta {
+  margin-top: 2rem;
+  padding: 0.75rem 1rem;
+  background: #eef0f3;
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.dev-meta summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #444;
+  user-select: none;
+}
+
+.dev-meta summary:hover {
+  color: #1a1a1a;
+}
+
+.dev-meta[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.dev-meta ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.dev-meta li {
+  margin-bottom: 0.25rem;
+}
+
+.dev-meta .mono {
+  font-size: 0.78rem;
+}

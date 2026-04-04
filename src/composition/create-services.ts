@@ -8,10 +8,6 @@ export interface AppServices {
   farmers: FarmerRepository;
 }
 
-/**
- * Wires infrastructure adapters to application ports.
- * Google key may be empty at boot; translateText throws until GOOGLE_TRANSLATE_API_KEY is set.
- */
 export function createAppServices(): AppServices {
   const apiKey = process.env.GOOGLE_TRANSLATE_API_KEY?.trim() ?? "";
 
