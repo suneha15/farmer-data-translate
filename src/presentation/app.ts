@@ -29,11 +29,9 @@ export function createApp(services: AppServices): Express {
       service: "farmer-data-translate",
       health: "/health",
       api: {
-        farmers:
-          "GET /api/farmers (optional ?lang=en|hi|mr|te|pa — string fields + lang)",
-        uploadCsv: "POST /api/farmers/upload (multipart field: file)",
-        auth:
-          "If API_KEY is set in env, send header x-api-key: <API_KEY> on all /api/* requests",
+        farmers: "GET /api/farmers[?lang=en|hi|mr|te|pa]",
+        uploadCsv: "POST /api/farmers/upload (multipart; field name file)",
+        auth: "x-api-key header on /api/* when API_KEY env is set",
       },
     });
   });

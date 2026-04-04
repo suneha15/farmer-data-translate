@@ -2,11 +2,10 @@ openapi: 3.0.3
 info:
   title: Farmer Data Translation API
   description: |
-    Upload farmer CSV rows, translate text fields via Google Cloud Translation, persist in MongoDB,
-    and list farmers with full i18n maps or a single locale via `lang`.
+    CSV upload, Google Cloud Translation, MongoDB persistence, and farmer listing with full i18n maps
+    or a single locale via `lang`.
 
-    **Auth:** If `API_KEY` is set in the server environment, every path under `/api` requires header `x-api-key`
-    matching that value. `/` and `/health` are never authenticated.
+    **Auth:** `API_KEY` env set → all `/api` routes require `x-api-key` matching that value. `/` and `/health` are unauthenticated.
   version: 1.0.0
 
 servers:
@@ -77,8 +76,7 @@ paths:
           in: query
           required: false
           description: |
-            BCP-47-style language code. Allowed values: `en`, `hi`, `mr`, `te`, `pa`.
-            Omit for full i18n maps per field.
+            Allowed values: `en`, `hi`, `mr`, `te`, `pa`. Absent → full i18n object per string field.
           schema:
             type: string
             enum: [en, hi, mr, te, pa]
@@ -129,7 +127,7 @@ paths:
                   description: CSV file (.csv)
       responses:
         "200":
-          description: Upload finished (check `summary.failed` and `errors` for per-row issues)
+          description: Upload completed; `summary` aggregates counts, `errors` lists per-row failures
           content:
             application/json:
               schema:
@@ -151,7 +149,7 @@ components:
       type: apiKey
       in: header
       name: x-api-key
-      description: Required on all `/api/*` routes when server `API_KEY` is set. Omit header when `API_KEY` is empty.
+      description: Enforced on `/api/*` when `API_KEY` is set; unused when `API_KEY` is unset.
 
   responses:
     Unauthorized:
