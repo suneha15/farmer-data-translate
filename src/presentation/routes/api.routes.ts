@@ -5,6 +5,11 @@ import {
   CsvParseError,
   UploadFarmersCsvUseCase,
 } from "../../application/use-cases/upload-farmers-csv.use-case.js";
+import { localizeFarmerRecord } from "../../domain/localize-farmer.js";
+import {
+  isSupportedLanguage,
+  SUPPORTED_LANGUAGES,
+} from "../../domain/languages.js";
 
 const csvUpload = multer({
   storage: multer.memoryStorage(),
@@ -18,9 +23,29 @@ const csvUpload = multer({
 export function createApiRouter(services: AppServices): Router {
   const router = Router();
 
-  router.get("/farmers", async (_req, res, next) => {
+  router.get("/farmers", async (req, res, next) => {
     try {
+      const raw = req.query.lang;
+      const langParam = Array.isArray(raw) ? raw[0] : raw;
       const data = await services.farmers.findAll();
+
+      if (
+        langParam !== undefined &&
+        langParam !== null &&
+        String(langParam).trim() !== ""
+      ) {
+        const code = String(langParam).trim();
+        if (!isSupportedLanguage(code)) {
+          res.status(400).json({
+            error: `Invalid lang. Use one of: ${SUPPORTED_LANGUAGES.join(", ")}`,
+          });
+          return;
+        }
+        const localized = data.map((row) => localizeFarmerRecord(row, code));
+        res.json({ data: localized, lang: code });
+        return;
+      }
+
       res.json({ data });
     } catch (err) {
       next(err);

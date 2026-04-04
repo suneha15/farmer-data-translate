@@ -16,3 +16,15 @@ export interface FarmerRecord extends FarmerFields {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface FarmerLocalizedRecord {
+  id: string;
+  phoneNumber: string;
+  farmerName: string;
+  stateName: string;
+  districtName: string;
+  villageName: string;
+  schemaVersion: number;
+  createdAt: Date;
+  updatedAt: Date;
+}

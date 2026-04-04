@@ -11,10 +11,10 @@ type Health = {
 type FarmerRow = {
   id: string;
   phoneNumber: string;
-  farmerName: Record<string, string>;
-  stateName: Record<string, string>;
-  districtName: Record<string, string>;
-  villageName: Record<string, string>;
+  farmerName: string;
+  stateName: string;
+  districtName: string;
+  villageName: string;
   schemaVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -33,9 +33,8 @@ type UploadCsvResponse = {
   }>;
 };
 
-function pick(m: Record<string, string> | undefined, lang: Lang): string {
-  if (!m) return "—";
-  return m[lang] ?? m.en ?? "—";
+function displayText(s: string): string {
+  return s.trim() === "" ? "—" : s;
 }
 
 export default function App() {
@@ -66,7 +65,8 @@ export default function App() {
       setHealthErr("Cannot reach API.");
     }
     try {
-      const fRes = await fetch("/api/farmers");
+      const q = new URLSearchParams({ lang });
+      const fRes = await fetch(`/api/farmers?${q.toString()}`);
       if (!fRes.ok) throw new Error(`${fRes.status} ${fRes.statusText}`);
       const fJson = (await fRes.json()) as { data: FarmerRow[] };
       setFarmers(fJson.data ?? []);
@@ -76,7 +76,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     void refresh();
@@ -229,10 +229,10 @@ export default function App() {
               {farmers.map((f) => (
                 <tr key={f.id}>
                   <td className="mono">{f.phoneNumber}</td>
-                  <td>{pick(f.farmerName, lang)}</td>
-                  <td>{pick(f.stateName, lang)}</td>
-                  <td>{pick(f.districtName, lang)}</td>
-                  <td>{pick(f.villageName, lang)}</td>
+                  <td>{displayText(f.farmerName)}</td>
+                  <td>{displayText(f.stateName)}</td>
+                  <td>{displayText(f.districtName)}</td>
+                  <td>{displayText(f.villageName)}</td>
                   <td className="mono">
                     {new Date(f.updatedAt).toLocaleString()}
                   </td>
@@ -250,6 +250,10 @@ export default function App() {
             <span className="mono">Vite</span> proxies{" "}
             <span className="mono">/api</span> and <span className="mono">/health</span>{" "}
             to the API on <span className="mono">localhost:3000</span>.
+          </li>
+          <li>
+            <span className="mono">GET /api/farmers?lang=…</span> returns one
+            string per field for that locale (English fallback).
           </li>
           <li>
             Upload endpoint:{" "}

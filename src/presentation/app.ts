@@ -24,7 +24,8 @@ export function createApp(services: AppServices): Express {
       service: "farmer-data-translate",
       health: "/health",
       api: {
-        farmers: "GET /api/farmers",
+        farmers:
+          "GET /api/farmers (optional ?lang=en|hi|mr|te|pa — string fields + lang)",
         uploadCsv: "POST /api/farmers/upload (multipart field: file)",
       },
     });
