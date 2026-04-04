@@ -9,16 +9,31 @@ import {
 } from "./middleware/api-key.middleware.js";
 import { createApiRouter } from "./routes/api.routes.js";
 
+function isBrowserLocalhostOrigin(origin: string): boolean {
+  try {
+    const u = new URL(origin);
+    return (
+      (u.hostname === "localhost" || u.hostname === "127.0.0.1") &&
+      (u.protocol === "http:" || u.protocol === "https:")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function createApp(services: AppServices): Express {
   const app = express();
   app.locals.services = services;
 
   app.use(
     cors({
-      origin: [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-      ],
+      origin: (origin, callback) => {
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        callback(null, isBrowserLocalhostOrigin(origin));
+      },
       allowedHeaders: ["Content-Type", API_KEY_HEADER],
     }),
   );
