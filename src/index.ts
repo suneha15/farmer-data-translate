@@ -1,9 +1,27 @@
 import "dotenv/config";
+import { connectMongo } from "./infrastructure/database/connection.js";
+import "./infrastructure/persistence/farmer.model.js";
 import { createApp } from "./presentation/app.js";
 
-const port = Number(process.env.PORT) || 3000;
-const app = createApp();
+async function main(): Promise<void> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri?.trim()) {
+    console.error("MONGODB_URI is required (see .env.example)");
+    process.exit(1);
+  }
 
-app.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
+  await connectMongo(uri);
+  console.log("MongoDB connected");
+
+  const port = Number(process.env.PORT) || 3000;
+  const app = createApp();
+
+  app.listen(port, () => {
+    console.log(`Server listening on http://localhost:${port}`);
+  });
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
 });
