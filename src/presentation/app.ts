@@ -3,6 +3,10 @@ import express, { type Express } from "express";
 import multer from "multer";
 import type { AppServices } from "../composition/create-services.js";
 import { isMongoConnected } from "../infrastructure/database/connection.js";
+import {
+  API_KEY_HEADER,
+  createApiKeyAuth,
+} from "./middleware/api-key.middleware.js";
 import { createApiRouter } from "./routes/api.routes.js";
 
 export function createApp(services: AppServices): Express {
@@ -15,6 +19,7 @@ export function createApp(services: AppServices): Express {
         "http://localhost:5173",
         "http://127.0.0.1:5173",
       ],
+      allowedHeaders: ["Content-Type", API_KEY_HEADER],
     }),
   );
   app.use(express.json());
@@ -27,6 +32,8 @@ export function createApp(services: AppServices): Express {
         farmers:
           "GET /api/farmers (optional ?lang=en|hi|mr|te|pa — string fields + lang)",
         uploadCsv: "POST /api/farmers/upload (multipart field: file)",
+        auth:
+          "If API_KEY is set in env, send header x-api-key: <API_KEY> on all /api/* requests",
       },
     });
   });
@@ -40,7 +47,7 @@ export function createApp(services: AppServices): Express {
     });
   });
 
-  app.use("/api", createApiRouter(services));
+  app.use("/api", createApiKeyAuth(), createApiRouter(services));
 
   app.use(
     (

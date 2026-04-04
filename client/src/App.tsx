@@ -37,6 +37,14 @@ function displayText(s: string): string {
   return s.trim() === "" ? "—" : s;
 }
 
+const API_KEY_HEADER = "x-api-key";
+
+function apiKeyHeaders(): HeadersInit | undefined {
+  const k = import.meta.env.VITE_API_KEY?.trim();
+  if (!k) return undefined;
+  return { [API_KEY_HEADER]: k };
+}
+
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
@@ -66,7 +74,9 @@ export default function App() {
     }
     try {
       const q = new URLSearchParams({ lang });
-      const fRes = await fetch(`/api/farmers?${q.toString()}`);
+      const fRes = await fetch(`/api/farmers?${q.toString()}`, {
+        headers: apiKeyHeaders(),
+      });
       if (!fRes.ok) throw new Error(`${fRes.status} ${fRes.statusText}`);
       const fJson = (await fRes.json()) as { data: FarmerRow[] };
       setFarmers(fJson.data ?? []);
@@ -92,6 +102,7 @@ export default function App() {
       body.append("file", file);
       const res = await fetch("/api/farmers/upload", {
         method: "POST",
+        headers: apiKeyHeaders(),
         body,
       });
       const json = (await res.json()) as
@@ -259,6 +270,12 @@ export default function App() {
             Upload endpoint:{" "}
             <span className="mono">POST /api/farmers/upload</span> (form field{" "}
             <span className="mono">file</span>).
+          </li>
+          <li>
+            If the API has <span className="mono">API_KEY</span> set, add{" "}
+            <span className="mono">VITE_API_KEY</span> in{" "}
+            <span className="mono">client/.env</span> (see{" "}
+            <span className="mono">client/.env.example</span>).
           </li>
           <li>
             {healthErr && <span className="status-bad">{healthErr}</span>}

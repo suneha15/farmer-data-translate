@@ -51,3 +51,25 @@ Open **http://localhost:5173**
 
 ---
 
+## API authentication (optional)
+
+When **`API_KEY`** is set in the root **`.env`**, all routes under **`/api`** require a matching header:
+
+| Header       | Value        |
+| ------------ | ------------ |
+| `x-api-key`  | Same as `API_KEY` |
+
+**`GET /`** and **`GET /health`** stay open (no key). Wrong or missing key → **401** with JSON `{ "error": "...", "code": "API_KEY_REQUIRED" }`.
+
+If **`API_KEY`** is empty or unset, **`/api`** works without a key (easier local setup).
+
+**Dev UI:** copy **`client/.env.example`** to **`client/.env`** and set **`VITE_API_KEY`** to the same value as **`API_KEY`** so the browser can call the API through the Vite proxy. This is only for development; a real public website would not embed a secret in the client.
+
+**Example (curl):**
+
+```bash
+curl -H "x-api-key: YOUR_KEY" "http://localhost:3000/api/farmers?lang=en"
+```
+
+---
+
