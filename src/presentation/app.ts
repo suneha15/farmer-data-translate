@@ -1,16 +1,29 @@
+import cors from "cors";
 import express, { type Express } from "express";
+import type { AppServices } from "../composition/create-services.js";
 import { isMongoConnected } from "../infrastructure/database/connection.js";
+import { createApiRouter } from "./routes/api.routes.js";
 
 /** Express application factory (routes and middleware). */
-export function createApp(): Express {
+export function createApp(services: AppServices): Express {
   const app = express();
+  app.locals.services = services;
 
+  app.use(
+    cors({
+      origin: [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+      ],
+    }),
+  );
   app.use(express.json());
 
   app.get("/", (_req, res) => {
     res.status(200).json({
       service: "farmer-data-translate",
       health: "/health",
+      api: "/api/farmers",
     });
   });
 
@@ -22,6 +35,20 @@ export function createApp(): Express {
       mongodb: mongoOk ? "connected" : "disconnected",
     });
   });
+
+  app.use("/api", createApiRouter(services));
+
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction,
+    ) => {
+      console.error(err);
+      res.status(500).json({ error: "Internal server error" });
+    },
+  );
 
   return app;
 }

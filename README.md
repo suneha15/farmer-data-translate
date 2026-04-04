@@ -37,3 +37,17 @@ This project provides a system to:
 
 ---
 
+## Dev UI (React)
+
+Bare-bones dashboard: backend **health**, **GET /api/farmers** (empty until CSV upload exists), language selector for table columns.
+
+1. Configure `.env` (`MONGODB_URI`, etc.).
+2. **Terminal A — API:** `npm run dev` (port **3000**).
+3. **Terminal B — UI:** `npm run dev:ui` (Vite port **5173**, proxies `/api` and `/health` to 3000).
+
+Or one command: `npm run dev:all`
+
+Open **http://localhost:5173**
+
+---
+

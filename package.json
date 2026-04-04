@@ -9,18 +9,24 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "dev:ui": "npm run dev --prefix client",
+    "dev:all": "concurrently -n api,ui -c blue,green \"npm run dev\" \"npm run dev --prefix client\"",
     "build": "tsc",
+    "build:ui": "npm run build --prefix client",
     "start": "node dist/index.js",
     "check:db": "tsx scripts/check-mongo.ts"
   },
   "dependencies": {
+    "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.21.2",
     "mongoose": "^8.23.0"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.2",
+    "concurrently": "^9.2.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

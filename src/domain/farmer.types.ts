@@ -11,3 +11,10 @@ export interface FarmerFields {
   villageName: I18nStrings;
   schemaVersion: number;
 }
+
+/** Farmer as returned from persistence (includes identity and audit fields). */
+export interface FarmerRecord extends FarmerFields {
+  id: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
